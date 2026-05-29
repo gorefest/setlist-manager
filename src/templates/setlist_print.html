@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <title>Setlist: {{ setlist.concert_name }}</title>
+        <style>
+            @page {
+                size: A4;
+                margin: 15mm;
+            }
+            body {
+                font-family: "Courier New", Courier, monospace;
+                color: #000000;
+                background-color: #ffffff;
+                margin: 0;
+                padding: 0;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+            }
+
+            /* Main centering container matching the look of the printed sheet */
+            .setlist-wrapper {
+                width: 100%;
+                max-width: 600px;
+                text-align: center;
+                padding-top: 20px;
+                position: relative;
+            }
+
+            /* Top Bar Metadata Layout — matching your exact SQLModel data points */
+            .gig-details {
+                display: flex;
+                justify-content: space-between;
+                font-size: 12px;
+                text-transform: uppercase;
+                border-bottom: 2px solid #000000;
+                padding-bottom: 12px;
+                margin-bottom: 40px;
+                color: #000000;
+                font-weight: bold;
+            }
+
+            /* Bold High-Impact Band Header Logo */
+            .band-logo {
+                font-family: "Arial Black", Impact, sans-serif;
+                font-size: 46px;
+                font-weight: 900;
+                text-transform: uppercase;
+                font-style: italic;
+                letter-spacing: 2px;
+                margin: 10px 0 50px 0;
+                color: #000000;
+                display: inline-block;
+                width: 100%;
+            }
+
+            /* The Main Song Sequence Stack */
+            .song-container {
+                margin: 30px 0;
+                display: flex;
+                flex-direction: column;
+                gap: 28px; /* Distinct breathing room between tracks matching the photo */
+            }
+
+            .song-row {
+                page-break-inside: avoid;
+            }
+
+            .song-title {
+                font-size: 28px;
+                font-weight: bold;
+                color: #000000;
+                letter-spacing: 1px;
+                margin-bottom: 2px;
+            }
+
+            /* Sub-metadata text information (Timing / Tuning Safety) */
+            .song-meta {
+                font-size: 13px;
+                color: #555555;
+                text-transform: uppercase;
+                font-weight: 600;
+            }
+
+            .tuning-indicator {
+                font-weight: bold;
+                color: #e53e3e; /* High contrast red highlight for stage tuning changes */
+                margin-left: 10px;
+            }
+
+            /* Hand-written styled total timeframe indicator layout at bottom right */
+            .runtime-marker {
+                position: absolute;
+                bottom: -60px;
+                right: 20px;
+                font-family: "Georgia", serif;
+                font-size: 42px;
+                font-style: italic;
+                font-weight: bold;
+                color: #000000;
+            }
+
+            .footer {
+                position: fixed;
+                bottom: 0;
+                width: 100%;
+                text-align: center;
+                font-size: 9px;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                color: #999999;
+                padding-bottom: 5px;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="setlist-wrapper">
+            <div class="gig-details">
+                <div>Concert: {{ setlist.concert_name }}</div>
+                <div>Date: {{ setlist.concert_date }}</div>
+                <div>Status: {{ setlist.status }}</div>
+            </div>
+
+            <div class="band-logo">
+                {{ setlist.concert_name.split()[0] if setlist.concert_name else
+                "BAND" }}
+            </div>
+
+            <div class="song-container">
+                {% for song_entry in songs %}
+                <div class="song-row">
+                    <div class="song-title">{{ song_entry.title }}</div>
+                    <div class="song-meta">
+                        <span
+                            >{{ "%02d:%02d" | format(song_entry.duration // 60,
+                            song_entry.duration % 60) }}</span
+                        >
+
+                        <span class="tuning-indicator"
+                            >[{{ song_entry.tuning.value }}]</span
+                        >
+
+                        {% if song_entry.instrument_requirements %}
+                        <span style="margin-left: 10px"
+                            >• {{ song_entry.instrument_requirements | join(',
+                            ') }}</span
+                        >
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="runtime-marker">
+                {{ "%d" |
+                format(telemetry.metrics.total_estimated_runtime_seconds // 60)
+                }}'
+            </div>
+        </div>
+
+        <div class="footer">
+            Instrument (Tuning) Changes: {{ telemetry.metrics.instrument_changes
+            }} | Tracks: {{ songs|length }}
+        </div>
+    </body>
+</html>
